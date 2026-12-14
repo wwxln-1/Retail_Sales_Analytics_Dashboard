@@ -1,0 +1,17 @@
+EVALUATE
+UNION (
+    ROW (
+        "scenario", "all",
+        "revenue", [Tushum], "profit", [Foyda], "margin", [Marja],
+        "orders", [Buyurtmalar], "units", [Dona], "average_order", [O‘rtacha chek]
+    ),
+    CALCULATETABLE (
+        ROW (
+            "scenario", "2017-11 West",
+            "revenue", [Tushum], "profit", [Foyda], "margin", [Marja],
+            "orders", [Buyurtmalar], "units", [Dona], "average_order", [O‘rtacha chek]
+        ),
+        DimDate[year_month] = "2017-11",
+        DimRegion[region] = "West"
+    )
+)

@@ -1,0 +1,343 @@
+{
+  "name": "RetailSales",
+  "compatibilityLevel": 1601,
+  "model": {
+    "culture": "en-US",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "sourceQueryCulture": "en-US",
+    "tables": [
+      {
+        "name": "FactSales",
+        "columns": [
+          {
+            "name": "row_id",
+            "dataType": "int64",
+            "sourceColumn": "row_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "order_id",
+            "dataType": "string",
+            "sourceColumn": "order_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "order_date",
+            "dataType": "dateTime",
+            "sourceColumn": "order_date",
+            "summarizeBy": "none",
+            "formatString": "yyyy-MM-dd"
+          },
+          {
+            "name": "product_key",
+            "dataType": "int64",
+            "sourceColumn": "product_key",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "region_key",
+            "dataType": "int64",
+            "sourceColumn": "region_key",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "segment",
+            "dataType": "string",
+            "sourceColumn": "segment",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "sales",
+            "dataType": "decimal",
+            "sourceColumn": "sales",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "profit",
+            "dataType": "decimal",
+            "sourceColumn": "profit",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "quantity",
+            "dataType": "int64",
+            "sourceColumn": "quantity",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "discount",
+            "dataType": "double",
+            "sourceColumn": "discount",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Chegirma guruhi",
+            "dataType": "string",
+            "sourceColumn": "Chegirma guruhi",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "FactSales",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Raw = Csv.Document(File.Contents(RetailDataFolder & \"/fact_sales.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Raw, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"row_id\", Int64.Type}, {\"order_id\", type text}, {\"order_date\", type date}, {\"product_key\", Int64.Type}, {\"region_key\", Int64.Type}, {\"segment\", type text}, {\"sales\", Currency.Type}, {\"profit\", Currency.Type}, {\"quantity\", Int64.Type}, {\"discount\", type number}}, \"en-US\"),",
+                "    Added = Table.AddColumn(Typed, \"Chegirma guruhi\", each if [discount] = 0 then \"0%\" else if [discount] <= 0.1 then \"0% < d ≤ 10%\" else if [discount] <= 0.2 then \"10% < d ≤ 20%\" else \"20% < d\", type text)",
+                "in",
+                "    Added"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Tushum",
+            "expression": "SUM(FactSales[sales])",
+            "formatString": "#,##0.00;-#,##0.00"
+          },
+          {
+            "name": "Foyda",
+            "expression": "SUM(FactSales[profit])",
+            "formatString": "#,##0.00;-#,##0.00"
+          },
+          {
+            "name": "Marja",
+            "expression": "DIVIDE([Foyda], [Tushum])",
+            "formatString": "0.00%;-0.00%"
+          },
+          {
+            "name": "Buyurtmalar",
+            "expression": "DISTINCTCOUNT(FactSales[order_id])",
+            "formatString": "#,##0"
+          },
+          {
+            "name": "Dona",
+            "expression": "SUM(FactSales[quantity])",
+            "formatString": "#,##0"
+          },
+          {
+            "name": "O‘rtacha chek",
+            "expression": "DIVIDE(CONVERT([Tushum], DOUBLE), [Buyurtmalar])",
+            "formatString": "#,##0.00;-#,##0.00"
+          },
+          {
+            "name": "Holat",
+            "expression": "IF(ISEMPTY(FactSales), \"Ma’lumot topilmadi\", \"\")"
+          },
+          {
+            "name": "Top 10 dona",
+            "expression": "\nVAR CurrentKey = SELECTEDVALUE(DimProduct[product_key])\nVAR Eligible = FILTER(ALLSELECTED(DimProduct), NOT ISBLANK(CALCULATE([Dona])))\nVAR Leaders = TOPN(10, Eligible, CALCULATE([Dona]), DESC, DimProduct[product_key], ASC)\nRETURN IF(CONTAINS(Leaders, DimProduct[product_key], CurrentKey), [Dona])",
+            "formatString": "#,##0"
+          },
+          {
+            "name": "Top 10 tushum",
+            "expression": "\nVAR CurrentKey = SELECTEDVALUE(DimProduct[product_key])\nVAR Eligible = FILTER(ALLSELECTED(DimProduct), NOT ISBLANK(CALCULATE([Tushum])))\nVAR Leaders = TOPN(10, Eligible, CALCULATE([Tushum]), DESC, DimProduct[product_key], ASC)\nRETURN IF(CONTAINS(Leaders, DimProduct[product_key], CurrentKey), [Tushum])",
+            "formatString": "#,##0.00;-#,##0.00"
+          },
+          {
+            "name": "Zarar",
+            "expression": "IF([Foyda] < 0, [Foyda])",
+            "formatString": "#,##0.00;-#,##0.00"
+          },
+          {
+            "name": "Zararli mahsulot tushumi",
+            "expression": "IF([Foyda] < 0, [Tushum])",
+            "formatString": "#,##0.00;-#,##0.00"
+          },
+          {
+            "name": "Zararli mahsulot marjasi",
+            "expression": "IF([Foyda] < 0, [Marja])",
+            "formatString": "0.00%;-0.00%"
+          },
+          {
+            "name": "Davr",
+            "expression": "\nVAR StartDate = MINX(ALLSELECTED(DimDate), DimDate[order_date])\nVAR EndDate = MAXX(ALLSELECTED(DimDate), DimDate[order_date])\nRETURN IF(NOT ISBLANK(StartDate), FORMAT(StartDate, \"yyyy-MM-dd\") & \" – \" & FORMAT(EndDate, \"yyyy-MM-dd\"))"
+          }
+        ]
+      },
+      {
+        "name": "DimDate",
+        "columns": [
+          {
+            "name": "order_date",
+            "dataType": "dateTime",
+            "sourceColumn": "order_date",
+            "summarizeBy": "none",
+            "isKey": true,
+            "formatString": "yyyy-MM-dd"
+          },
+          {
+            "name": "year_month",
+            "dataType": "string",
+            "sourceColumn": "year_month",
+            "summarizeBy": "none",
+            "sortByColumn": "month_sort"
+          },
+          {
+            "name": "month_sort",
+            "dataType": "int64",
+            "sourceColumn": "month_sort",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "DimDate",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Raw = Csv.Document(File.Contents(RetailDataFolder & \"/dim_date.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Raw, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"order_date\", type date}, {\"year_month\", type text}, {\"month_sort\", Int64.Type}}, \"en-US\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "DimProduct",
+        "columns": [
+          {
+            "name": "product_key",
+            "dataType": "int64",
+            "sourceColumn": "product_key",
+            "summarizeBy": "none",
+            "isKey": true
+          },
+          {
+            "name": "product_id",
+            "dataType": "string",
+            "sourceColumn": "product_id",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "product_name",
+            "dataType": "string",
+            "sourceColumn": "product_name",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "category",
+            "dataType": "string",
+            "sourceColumn": "category",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "subcategory",
+            "dataType": "string",
+            "sourceColumn": "subcategory",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Mahsulot",
+            "dataType": "string",
+            "sourceColumn": "Mahsulot",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "DimProduct",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Raw = Csv.Document(File.Contents(RetailDataFolder & \"/dim_product.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Raw, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"product_key\", Int64.Type}, {\"product_id\", type text}, {\"product_name\", type text}, {\"category\", type text}, {\"subcategory\", type text}}, \"en-US\"),",
+                "    Added = Table.AddColumn(Typed, \"Mahsulot\", each [product_name] & \" [\" & Text.From([product_key]) & \"]\", type text)",
+                "in",
+                "    Added"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "DimRegion",
+        "columns": [
+          {
+            "name": "region_key",
+            "dataType": "int64",
+            "sourceColumn": "region_key",
+            "summarizeBy": "none",
+            "isKey": true
+          },
+          {
+            "name": "region",
+            "dataType": "string",
+            "sourceColumn": "region",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "state",
+            "dataType": "string",
+            "sourceColumn": "state",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "DimRegion",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Raw = Csv.Document(File.Contents(RetailDataFolder & \"/dim_region.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Raw, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"region_key\", Int64.Type}, {\"region\", type text}, {\"state\", type text}}, \"en-US\")",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "FactSales_DimDate",
+        "fromTable": "FactSales",
+        "fromColumn": "order_date",
+        "toTable": "DimDate",
+        "toColumn": "order_date",
+        "crossFilteringBehavior": "oneDirection"
+      },
+      {
+        "name": "FactSales_DimProduct",
+        "fromTable": "FactSales",
+        "fromColumn": "product_key",
+        "toTable": "DimProduct",
+        "toColumn": "product_key",
+        "crossFilteringBehavior": "oneDirection"
+      },
+      {
+        "name": "FactSales_DimRegion",
+        "fromTable": "FactSales",
+        "fromColumn": "region_key",
+        "toTable": "DimRegion",
+        "toColumn": "region_key",
+        "crossFilteringBehavior": "oneDirection"
+      }
+    ],
+    "expressions": [
+      {
+        "name": "RetailDataFolder",
+        "kind": "m",
+        "expression": "\"C:/Users/user/Desktop/test/project/retail-sales-analytics/data/processed\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      }
+    ]
+  }
+}

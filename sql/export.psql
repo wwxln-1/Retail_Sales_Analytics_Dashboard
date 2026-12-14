@@ -1,0 +1,11 @@
+\set ON_ERROR_STOP on
+SET client_encoding = 'UTF8';
+BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+\copy (SELECT * FROM retail.sales_detail ORDER BY row_id) TO 'data/processed/sales_detail.csv' WITH (FORMAT csv, HEADER, ENCODING 'UTF8')
+\copy (SELECT * FROM retail.fact_sales ORDER BY row_id) TO 'data/processed/fact_sales.csv' WITH (FORMAT csv, HEADER, ENCODING 'UTF8')
+\copy (SELECT * FROM retail.dim_date ORDER BY order_date) TO 'data/processed/dim_date.csv' WITH (FORMAT csv, HEADER, ENCODING 'UTF8')
+\copy (SELECT * FROM retail.dim_product ORDER BY product_key) TO 'data/processed/dim_product.csv' WITH (FORMAT csv, HEADER, ENCODING 'UTF8')
+\copy (SELECT * FROM retail.dim_region ORDER BY region_key) TO 'data/processed/dim_region.csv' WITH (FORMAT csv, HEADER, ENCODING 'UTF8')
+\copy (SELECT * FROM retail.rejected_sales ORDER BY source_record) TO 'data/processed/rejected_sales.csv' WITH (FORMAT csv, HEADER, ENCODING 'UTF8')
+\copy (SELECT 'all' AS scenario, * FROM retail.metrics() UNION ALL SELECT '2017-11 West', * FROM retail.metrics('2017-11-01','2017-11-30','West')) TO 'data/processed/sql_metrics.csv' WITH (FORMAT csv, HEADER, ENCODING 'UTF8')
+COMMIT;

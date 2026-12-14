@@ -1,0 +1,58 @@
+\echo Q1 - Overall KPIs
+SELECT sum(sales) revenue, sum(profit) profit,
+       sum(profit) / nullif(sum(sales), 0) margin,
+       count(DISTINCT order_id) orders, sum(quantity) units,
+       sum(sales) / nullif(count(DISTINCT order_id), 0) average_order
+FROM selected_sales;
+
+\echo Q2 - Monthly trend and dataset edge coverage
+SELECT year_month, sum(sales) revenue, sum(profit) profit,
+       min(order_date) AS first_selected_order, max(order_date) AS last_selected_order,
+       CASE WHEN year_month = to_char(bounds.first_date, 'YYYY-MM')
+                      AND extract(day FROM bounds.first_date) <> 1 THEN 'first month partial'
+            WHEN year_month = to_char(bounds.last_date, 'YYYY-MM')
+                      AND bounds.last_date <> (date_trunc('month', bounds.last_date)
+                           + interval '1 month - 1 day')::date THEN 'last month partial' END AS coverage
+FROM selected_sales
+CROSS JOIN (SELECT min(order_date) first_date, max(order_date) last_date FROM retail.dim_date) bounds
+GROUP BY year_month, bounds.first_date, bounds.last_date
+ORDER BY year_month;
+
+\echo Q3 - Region margin
+SELECT region, sum(sales) revenue, sum(profit) profit,
+       sum(profit) / nullif(sum(sales), 0) margin
+FROM selected_sales GROUP BY region ORDER BY margin NULLS LAST, region;
+
+\echo Q4 and Q5 - Independent Top 10 by units and revenue
+WITH totals AS (
+    SELECT product_key, product_id, product_name, sum(quantity) units, sum(sales) revenue
+    FROM selected_sales GROUP BY product_key, product_id, product_name
+), ranked AS (
+    SELECT *, row_number() OVER (ORDER BY units DESC, product_key ASC) AS rank_units,
+              row_number() OVER (ORDER BY revenue DESC, product_key ASC) AS rank_revenue
+    FROM totals
+)
+SELECT 'units' AS metric, rank_units AS rank, product_key, product_id, product_name, units, revenue
+FROM ranked WHERE rank_units <= 10
+UNION ALL
+SELECT 'revenue', rank_revenue, product_key, product_id, product_name, units, revenue
+FROM ranked WHERE rank_revenue <= 10
+ORDER BY metric, rank;
+
+\echo Q6 - Region and subcategory matrix
+SELECT region, subcategory, sum(sales) revenue, sum(profit) profit,
+       sum(profit) / nullif(sum(sales), 0) margin
+FROM selected_sales GROUP BY region, subcategory ORDER BY region, subcategory;
+
+\echo Q7 - Discount bands
+SELECT bands.discount_group, bands.label, sum(s.profit) profit, sum(s.sales) revenue,
+       sum(s.profit) / nullif(sum(s.sales), 0) margin, count(DISTINCT s.order_id) orders
+FROM (VALUES (1, '0%'), (2, '>0% - 10%'), (3, '>10% - 20%'), (4, '>20%')) bands(discount_group, label)
+LEFT JOIN selected_sales s USING (discount_group)
+GROUP BY bands.discount_group, bands.label ORDER BY bands.discount_group;
+
+\echo Q8 - Loss-making products
+SELECT product_key, product_id, product_name, sum(sales) revenue, sum(profit) profit,
+       sum(profit) / nullif(sum(sales), 0) margin
+FROM selected_sales GROUP BY product_key, product_id, product_name
+HAVING sum(profit) < 0 ORDER BY profit, product_key;

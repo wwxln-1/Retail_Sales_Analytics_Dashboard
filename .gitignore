@@ -1,0 +1,13 @@
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+.env
+.env.*
+.pgpass
+pgpass.conf
+**/.pbi/
+dashboard/*.pbix
+excel/control.xlsx
+~$*
+__pycache__/

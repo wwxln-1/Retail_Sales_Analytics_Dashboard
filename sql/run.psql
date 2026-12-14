@@ -1,0 +1,10 @@
+\set ON_ERROR_STOP on
+BEGIN;
+SET LOCAL client_encoding = 'UTF8';
+SELECT pg_advisory_xact_lock(hashtext('gulnoza-retail-import'));
+\ir 01_schema.sql
+\ir 02_load.sql
+\ir 03_clean.sql
+\ir 04_analysis.sql
+\ir 05_checks.sql
+COMMIT;

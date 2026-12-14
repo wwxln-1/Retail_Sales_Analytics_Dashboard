@@ -1,0 +1,4 @@
+Row ID,Order ID,Order Date,Product ID,Product Name,Category,Sub-Category,Region,State,Segment,Sales,Profit,Quantity,Discount
+1,A-01,1/1/2024,P-01,Stol,Furniture,Tables,West,California,Consumer,100,20,1,0
+2,A-01,1/1/2024,P-02,Daftar,Office Supplies,Paper,West,California,Consumer,40,-4,2,0.2
+3,A-02,1/2/2024,P-02,Daftar,Office Supplies,Paper,East,New York,Corporate,60,6,3,0.1

@@ -1,0 +1,16 @@
+\set ON_ERROR_STOP on
+DO $$
+BEGIN
+    IF (SELECT (revenue, profit, margin, orders, units, average_order) FROM retail.metrics())
+       IS DISTINCT FROM ROW(200::numeric,22::numeric,0.11::numeric,2::bigint,6::bigint,100::numeric)
+       OR (SELECT (revenue, profit, margin, orders, units, average_order)
+           FROM retail.metrics(category_filter => 'Office Supplies'))
+       IS DISTINCT FROM ROW(100::numeric,2::numeric,0.02::numeric,2::bigint,5::bigint,50::numeric) THEN
+        RAISE EXCEPTION 'Three-record fixture did not match the expected KPIs';
+    END IF;
+    IF (SELECT margin FROM retail.metrics(region_filter => 'No match')) IS NOT NULL OR
+       (SELECT average_order FROM retail.metrics(region_filter => 'No match')) IS NOT NULL THEN
+        RAISE EXCEPTION 'Empty slice must return blank ratios';
+    END IF;
+END $$;
+\echo Three-record sample and empty slice passed.
